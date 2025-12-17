@@ -1,46 +1,43 @@
 import streamlit as st
 import pandas as pd
 
-# 1. Configuration de l'apparence
-st.set_page_config(page_title="Simulateur Business IA", page_icon="💰", layout="wide")
+# 1. Configuration
+st.set_page_config(page_title="Simulateur IA", layout="wide")
 
-# Style CSS pour rendre l'interface plus pro
-st.markdown("""
-    <style>
-    .main { background-color: #f8f9fa; }
-    div[data-testid="stMetricValue"] { font-size: 1.8rem; color: #007bff; }
-    .stTable { background-color: white; border-radius: 10px; }
-    </style>
-    """, unsafe_allow_html=True)
-
-st.title("🚀 Cockpit de Recrutement IA")
-st.markdown("---")
-
-# 2. Paramètres dans la barre latérale (Sidebar)
+# 2. Sidebar
 with st.sidebar:
-    st.header("⚙️ Paramètres Structure")
-    marge_cible = st.slider("Objectif de Marge (%)", 10, 60, 40)
-    coeff_charges = st.number_input("Coeff. Charges Patronales", value=1.50, step=0.05, help="Ex: 1.50 pour 50% de charges patronales sur le brut")
+    st.header("⚙️ Paramètres")
+    marge_cible = st.slider("Objectif Marge (%)", 10, 60, 40)
+    coeff_charges = st.number_input("Coeff. Charges", value=1.50)
     jours_an = st.number_input("Jours ouvrés / an", value=218)
-    st.info("Ces réglages impactent le calcul du salaire max proposable.")
 
-# 3. Saisie des données de négociation
+st.title("💰 Simulateur de Rentabilité")
+
+# 3. Inputs
 col1, col2 = st.columns(2)
-
 with col1:
-    st.subheader("📊 Données Mission & TJM")
-    tjm = st.number_input("TJM Client (€)", value=600, step=10)
-    jours_mission = st.number_input("Durée de la mission (jours)", value=100)
-    
+    tjm = st.number_input("TJM Client (€)", value=600)
+    jours_mission = st.number_input("Durée mission (jours)", value=100)
 with col2:
-    st.subheader("👤 Profil Consultant")
-    salaire_candidat = st.number_input("Salaire Brut Candidat (€)", value=45000, step=500)
+    salaire_candidat = st.number_input("Salaire Brut Candidat (€)", value=45000)
 
-# 4. Logique de calcul
-# Calcul du plafond (Sens A)
+# 4. Calculs (Vérifie bien cette partie)
 cjm_max = tjm * (1 - (marge_cible / 100))
 salaire_max = (cjm_max * jours_an) / coeff_charges
 
-# Calcul du réel (Sens B)
 cjm_reel = (salaire_candidat * coeff_charges) / jours_an
-marge_reelle = ((tjm - cjm_
+marge_reelle = ((tjm - cjm_reel) / tjm) * 100
+profit_total = (tjm - cjm_reel) * jours_mission
+
+# 5. Affichage
+st.divider()
+c1, c2 = st.columns(2)
+with c1:
+    delta = salaire_max - salaire_candidat
+    st.metric("Salaire Max Proposable", f"{int(salaire_max)} €", f"Ecart: {int(delta)} €")
+with c2:
+    st.metric("Marge Réelle", f"{marge_reelle:.1f} %", f"{marge_reelle - marge_cible:.1f} %")
+
+st.subheader("Bilan Mission")
+st.write(f"**CA Total :** {tjm * jours_mission:,.0f} €")
+st.write(f"**Marge Brute :** {profit_total:,.0f} €")
